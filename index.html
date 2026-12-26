@@ -9,7 +9,10 @@ h1{font-size:clamp(34px,5vw,56px);line-height:1.03;margin:34px 0 10px}.grad{back
 .lede{color:var(--muted);font-size:17px;line-height:1.55;max-width:780px}
 .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
 .controls{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px}@media(max-width:900px){.controls{grid-template-columns:1fr 1fr}}
-label{font-size:12px;color:var(--muted);font-weight:700;display:block;margin-bottom:5px}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#081426;color:var(--text)}
+label{font-size:13px;color:var(--muted);font-weight:750;display:block;margin-bottom:6px}input,select{width:100%;min-height:52px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#081426;color:var(--text);font-size:16px}
+.stepper{display:grid;grid-template-columns:52px 1fr 52px;gap:8px}.stepper button{min-height:52px;font-size:22px;padding:0}.stepper input{text-align:center;font-weight:850}
+.teamchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.chip{min-height:44px;padding:10px 14px;border-radius:999px;background:#081426;color:var(--text);border:1px solid var(--line);font-weight:750}.chip.active{background:linear-gradient(90deg,var(--accent),var(--green));color:#04111f;border-color:transparent}
+.quickbar{position:sticky;top:10px;z-index:5;box-shadow:0 14px 36px rgba(0,0,0,.28)} .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
 button{padding:11px 16px;border:0;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--green));font-weight:850;cursor:pointer;color:#04111f;align-self:end}
 button.ghost{background:#081426;color:var(--text);border:1px solid var(--line)}
 #status{color:var(--muted);font-size:13px;margin-top:10px;line-height:1.5}
@@ -26,14 +29,14 @@ canvas{width:100%;height:260px}footer{color:var(--muted);font-size:13px;margin-t
 <h1>Record lies.<br><span class="grad">The numbers don't.</span></h1>
 <p class="lede">Power rankings, luck index, all-play records, consistency, and title odds for your ESPN fantasy league — dynamic by league, season, team, and week range.</p>
 
-<section class="card"><div class="controls">
-<div><label>ESPN league link or ID</label><input id="leagueInput" value="225411518"></div>
-<div><label>Season</label><input id="seasonInput" type="number" value="2026"></div>
-<div><label>Focus team</label><select id="teamSelect"></select></div>
-<div><label>Weeks</label><select id="rangeSelect"><option value="all">Full regular season</option><option value="4">Last 4 weeks</option><option value="6">Last 6 weeks</option><option value="first6">First 6 weeks</option></select></div>
+<section class="card quickbar"><div class="controls">
+<div><label for="leagueInput">ESPN league link or ID</label><input id="leagueInput" value="225411518" inputmode="numeric" autocomplete="off"><div class="hint">Paste a league link or just the ID.</div></div>
+<div><label for="seasonInput">Season year</label><div class="stepper"><button type="button" class="ghost" id="seasonPrev" aria-label="Previous season">−</button><input id="seasonInput" type="number" inputmode="numeric" min="2000" max="2100" value="2026"><button type="button" class="ghost" id="seasonNext" aria-label="Next season">+</button></div><div class="hint">Tap + / − or type the year.</div></div>
+<div><label for="teamSelect">Focus team</label><select id="teamSelect"></select><div class="hint">Or tap a team chip below.</div></div>
+<div><label for="rangeSelect">Weeks</label><select id="rangeSelect"><option value="all">Full regular season</option><option value="4">Last 4 weeks</option><option value="6">Last 6 weeks</option><option value="first6">First 6 weeks</option></select></div>
 <button id="loadBtn">Load live</button>
 </div><div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="ghost" id="snapshotBtn">Use Union Boys snapshot</button><button class="ghost" id="simBtn">Re-run title simulation</button><label style="align-self:center"><input type="checkbox" id="autoRefresh" style="width:auto"> Auto-refresh live league (60s)</label></div>
-<div id="status">Showing your private Union Boys snapshot. Public/viewable ESPN leagues load live; private leagues need a snapshot because ESPN blocks unauthenticated reads.</div></section>
+<div class="teamchips" id="teamChips" aria-label="Choose focus team"></div><div id="status">Showing your private Union Boys snapshot. Public/viewable ESPN leagues load live; private leagues need a snapshot because ESPN blocks unauthenticated reads.</div></section>
 
 <section class="card"><h2 id="focusTitle"></h2><div class="metrics" id="focusMetrics"></div><div id="focusInsights"></div></section>
 
@@ -68,6 +71,9 @@ function analyze(){const weeks=regularWeeks(), w=weekly();
  .sort((a,b)=>b.power-a.power);}
 function render(){const rows=analyze(); const me=rows.find(r=>r.id===focusTeam)||rows[0]; focusTeam=me.id;
  $('teamSelect').innerHTML=data.teams.map(t=>`<option value="${t.id}" ${t.id===focusTeam?'selected':''}>${t.name}</option>`).join('');
+ $('teamChips').innerHTML=data.teams.map(t=>`<button type="button" class="chip ${t.id===focusTeam?'active':''}" data-team="${t.id}">${t.name}</button>`).join('');
+ document.querySelectorAll('#teamChips .chip').forEach(ch=>ch.onclick=()=>{focusTeam=Number(ch.dataset.team);render();document.querySelector('#focusTitle').scrollIntoView({behavior:'smooth',block:'center'});});
+ syncUrl();
  $('focusTitle').textContent=me.name;
  const rank=rows.indexOf(me)+1;
  $('focusMetrics').innerHTML=[['#'+rank,'Power rank'],[me.wins+'-'+me.losses,'Record'],[fmt(me.avg),'Pts / week'],[(me.luck>=0?'+':'')+fmt(me.luck,2),'Luck index (wins)']]
@@ -132,5 +138,17 @@ $('simBtn').onclick=render;
 $('teamSelect').onchange=e=>{focusTeam=Number(e.target.value);render();};
 $('rangeSelect').onchange=render;
 $('autoRefresh').onchange=e=>{clearInterval(timer);if(e.target.checked)timer=setInterval(loadLive,60000);};
+function syncUrl(){const q=new URLSearchParams({league:$('leagueInput').value.trim(),season:$('seasonInput').value,team:focusTeam,weeks:$('rangeSelect').value});history.replaceState(null,'','?'+q.toString());}
+function stepSeason(d){const el=$('seasonInput');el.value=Math.min(2100,Math.max(2000,(Number(el.value)||2026)+d));syncUrl();}
+$('seasonPrev').onclick=()=>stepSeason(-1);$('seasonNext').onclick=()=>stepSeason(1);
+$('seasonInput').onchange=syncUrl;$('leagueInput').onchange=syncUrl;
+$('leagueInput').addEventListener('keydown',e=>{if(e.key==='Enter')loadLive();});
+$('seasonInput').addEventListener('keydown',e=>{if(e.key==='Enter')loadLive();});
+(function initFromUrl(){const q=new URLSearchParams(location.search);
+ if(q.get('league'))$('leagueInput').value=q.get('league');
+ if(q.get('season'))$('seasonInput').value=q.get('season');
+ if(q.get('team'))focusTeam=Number(q.get('team'));
+ if(q.get('weeks'))$('rangeSelect').value=q.get('weeks');
+})();
 render();
 </script></body></html>
